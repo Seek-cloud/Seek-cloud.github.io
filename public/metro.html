@@ -854,9 +854,9 @@ function initDatePicker(){
     const w = pop.id==="startPop" ? "start" : "end";
     const day=e.target.closest(".dp-day[data-date]");
     if(day){ dpSet(w,day.dataset.date); dpClose(w); return; }
-    const nav=pop.querySelector("[data-nav]");
+    const nav=e.target.closest("[data-nav]");
     if(nav){ dpShift(w, nav.dataset.nav==="next"?1:-1); return; }
-    const pick=pop.querySelector("[data-pick]");
+    const pick=e.target.closest("[data-pick]");
     if(pick){
       const k=pick.dataset.pick;
       const base=parseD(S[w]);
