@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>上海地铁通勤优惠测算台 · 常规票 vs 计次票</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080b10;
+  --bg2:#0d1219;
+  --panel:rgba(18,24,33,.82);
+  --panel-2:rgba(23,31,42,.9);
+  --line:rgba(120,160,200,.16);
+  --line-strong:rgba(120,160,200,.34);
+  --txt:#e8eef6;
+  --txt-dim:#93a3b8;
+  --txt-faint:#7d8ca3;
+  --red:#ff2f45;
+  --red-soft:rgba(255,47,69,.16);
+  --teal:#00e0c6;
+  --amber:#ffb020;
+  --violet:#a78bfa;
+  --blue:#4ea3ff;
+  --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --disp:"Oswald","Noto Sans SC",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--txt);
+  font-family:var(--sans);
+  font-weight:300;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+  position:relative;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-2;
+  background:
+    radial-gradient(1200px 600px at 12% -5%,rgba(255,47,69,.13),transparent 60%),
+    radial-gradient(1000px 700px at 95% 8%,rgba(0,224,198,.10),transparent 60%),
+    radial-gradient(900px 900px at 60% 100%,rgba(167,139,250,.09),transparent 65%),
+    linear-gradient(180deg,#080b10,#0a0f16 40%,#070a0e);
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(120,170,220,.05) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(120,170,220,.05) 1px,transparent 1px);
+  background-size:64px 64px;
+  mask-image:radial-gradient(circle at 50% 20%,#000 0%,transparent 85%);
+}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#0a0e14}
+::-webkit-scrollbar-thumb{background:#1e2a38;border-radius:8px;border:2px solid #0a0e14}
+::-webkit-scrollbar-thumb:hover{background:#2c3d52}
+
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.disp{font-family:var(--disp);letter-spacing:.01em}
+
+/* ---------- progress ---------- */
+#prog{position:fixed;top:0;left:0;height:2px;width:0;z-index:99;
+  background:linear-gradient(90deg,var(--red),var(--amber),var(--teal));box-shadow:0 0 12px rgba(255,47,69,.6)}
+
+/* ---------- nav ---------- */
+header.nav{
+  position:sticky;top:0;z-index:50;
+  backdrop-filter:blur(14px);
+  background:rgba(8,11,16,.72);
+  border-bottom:1px solid var(--line);
+}
+.nav-in{max-width:1240px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:18px}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--disp);font-size:19px;font-weight:600;letter-spacing:.06em}
+.logo-mark{
+  width:30px;height:30px;border-radius:8px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--red),#b3121f);font-weight:700;font-size:15px;color:#fff;
+  box-shadow:0 6px 18px rgba(255,47,69,.35)
+}
+.nav-links{display:flex;gap:22px;margin-left:auto;font-size:13.5px;color:var(--txt-dim);flex-wrap:wrap}
+.nav-links a{color:inherit;text-decoration:none;transition:.2s;border-bottom:1px solid transparent;padding-bottom:2px}
+.nav-links a:hover{color:var(--txt);border-color:var(--red)}
+.tag-chip{
+  font-family:var(--mono);font-size:11px;padding:4px 9px;border-radius:99px;
+  border:1px solid var(--line-strong);color:var(--txt-dim);background:rgba(255,255,255,.02)
+}
+
+/* ---------- hero ---------- */
+.hero{padding:78px 0 44px;position:relative}
+.eyebrow{
+  font-family:var(--mono);font-size:12px;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--teal);display:flex;align-items:center;gap:10px;margin-bottom:22px
+}
+.eyebrow::before{content:"";width:34px;height:1px;background:linear-gradient(90deg,var(--teal),transparent)}
+h1{
+  font-family:var(--disp);font-weight:600;line-height:1.04;font-size:clamp(38px,6.4vw,78px);
+  letter-spacing:-.01em;text-transform:none;
+}
+h1 .hl{
+  background:linear-gradient(100deg,var(--red) 0%,#ff6a4d 45%,var(--amber) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero p.lead{
+  max-width:720px;margin-top:24px;font-size:16.5px;line-height:1.85;color:var(--txt-dim)
+}
+.hero p.lead b{color:var(--txt);font-weight:500}
+.hero-meta{display:flex;gap:28px;flex-wrap:wrap;margin-top:34px;font-family:var(--mono);font-size:12.5px;color:var(--txt-faint)}
+.hero-meta span b{color:var(--teal);font-weight:500}
+
+/* verdict */
+.verdict{
+  margin-top:44px;display:grid;grid-template-columns:1.25fr .75fr;gap:0;
+  border:1px solid var(--line-strong);border-radius:18px;overflow:hidden;
+  background:linear-gradient(135deg,rgba(255,47,69,.10),rgba(13,18,25,.85) 45%);
+  box-shadow:0 30px 70px rgba(0,0,0,.5);
+}
+.verdict-main{padding:32px 34px}
+.verdict-kicker{font-family:var(--mono);font-size:11.5px;letter-spacing:.2em;color:var(--txt-faint);text-transform:uppercase}
+.verdict-main h2{font-family:var(--disp);font-size:clamp(26px,3.4vw,40px);font-weight:600;margin:12px 0 8px;line-height:1.15}
+.verdict-main h2 em{font-style:normal;color:var(--amber)}
+.verdict-main p{color:var(--txt-dim);font-size:14.5px;line-height:1.8}
+.verdict-side{
+  padding:32px 30px;border-left:1px solid var(--line-strong);
+  background:rgba(0,0,0,.22);display:flex;flex-direction:column;justify-content:center;gap:18px
+}
+.vs-row .lbl{font-family:var(--mono);font-size:11px;color:var(--txt-faint);letter-spacing:.12em}
+.vs-row .num{font-family:var(--disp);font-size:clamp(30px,3.6vw,44px);font-weight:600;line-height:1.1}
+.vs-row .num.neg{color:var(--red)}
+.vs-row .num.save{color:var(--amber)}
+.vs-row .num.pos{color:var(--teal)}
+.vs-row .sub{font-size:12px;color:var(--txt-faint);margin-top:2px}
+
+/* ---------- sections ---------- */
+section{padding:52px 0}
+.sec-head{display:flex;align-items:baseline;gap:16px;margin-bottom:26px;flex-wrap:wrap}
+.sec-head h3{font-family:var(--disp);font-size:clamp(21px,2.6vw,28px);font-weight:500;letter-spacing:.02em}
+.sec-head .idx{font-family:var(--mono);font-size:12px;color:var(--red)}
+.sec-head .desc{font-size:13px;color:var(--txt-faint);margin-left:auto}
+
+/* ---------- controls ---------- */
+.panel{
+  border:1px solid var(--line);border-radius:16px;background:var(--panel);
+  padding:26px 26px 24px;box-shadow:0 20px 50px rgba(0,0,0,.35);position:relative
+}
+.grid-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px 26px}
+.field label,.field .flabel{
+  display:block;font-family:var(--mono);font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--txt-faint);margin-bottom:9px
+}
+/* 日期选择器 */
+.dpick{position:relative;display:flex;align-items:stretch;gap:0}
+.dpick-text{
+  flex:1;min-width:0;background:rgba(0,0,0,.35);border:1px solid var(--line-strong);color:var(--txt);
+  border-radius:10px 0 0 10px;padding:10px 12px;font-size:14px;outline:none;transition:.18s;
+  font-variant-numeric:tabular-nums
+}
+.dpick-text:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,224,198,.12);position:relative;z-index:2}
+.dpick-text.invalid{border-color:var(--red);box-shadow:0 0 0 3px rgba(255,47,69,.12)}
+.dpick-btn{
+  flex:none;width:40px;border:1px solid var(--line-strong);border-left:none;border-radius:0 10px 10px 0;
+  background:rgba(255,255,255,.03);color:var(--txt-dim);cursor:pointer;display:grid;place-items:center;transition:.16s
+}
+.dpick-btn:hover{color:var(--teal);border-color:var(--teal);background:rgba(0,224,198,.08)}
+.dpick-btn.open{color:var(--teal);border-color:var(--teal);background:rgba(0,224,198,.12)}
+.dpick-pop{
+  position:absolute;top:calc(100% + 8px);left:0;z-index:80;width:288px;
+  max-height:min(76vh,520px);overflow-y:auto;
+  background:#0e131a;border:1px solid var(--line-strong);border-radius:14px;padding:12px;
+  box-shadow:0 24px 60px rgba(0,0,0,.72);display:none
+}
+.dpick-pop.open{display:block}
+.dpick-pop.flip{top:auto;bottom:calc(100% + 8px)}
+@media (max-width:520px){
+  .dpick-pop{width:min(288px, calc(100vw - 32px))}
+  .dpick-pop.flip{left:auto;right:0}
+}
+.dp-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px}
+.dp-title{font-family:var(--mono);font-size:12.5px;color:var(--txt);letter-spacing:.06em}
+.dp-nav{display:flex;align-items:center;gap:4px}
+.dp-nav button{
+  width:26px;height:26px;border-radius:7px;border:1px solid var(--line);background:rgba(255,255,255,.03);
+  color:var(--txt-dim);cursor:pointer;display:grid;place-items:center;font-size:12px;transition:.15s;line-height:1
+}
+.dp-nav button:hover{border-color:var(--teal);color:var(--teal)}
+.dp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.dp-wd{text-align:center;font-family:var(--mono);font-size:10px;color:var(--txt-faint);padding:4px 0}
+.dp-day{
+  aspect-ratio:1;display:grid;place-items:center;font-family:var(--mono);font-size:12.5px;
+  border-radius:8px;cursor:pointer;color:var(--txt-dim);transition:.12s;border:1px solid transparent
+}
+.dp-day:hover{background:rgba(120,170,220,.12);color:var(--txt)}
+.dp-day.out{color:#3c4657}
+.dp-day.today{border-color:var(--amber);color:var(--amber)}
+.dp-day.inrange{background:rgba(0,224,198,.13);color:var(--txt)}
+.dp-day.sel{background:var(--teal);color:#04120f;font-weight:600}
+.dp-foot{display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.dp-foot button{
+  flex:1;font-family:var(--mono);font-size:11px;padding:6px 4px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--txt-dim);transition:.15s
+}
+.dp-foot button:hover{border-color:var(--teal);color:var(--teal)}
+.quick-row{display:flex;gap:7px;flex-wrap:wrap}
+.quick-pill{
+  font-family:var(--mono);font-size:12px;padding:7px 11px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--line-strong);color:var(--txt-dim);transition:.15s;user-select:none
+}
+.quick-pill:hover{border-color:var(--teal);color:var(--txt)}
+.quick-pill.on{background:rgba(0,224,198,.14);border-color:var(--teal);color:var(--teal)}
+input[type=number],input[type=date],select,textarea{
+  width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line-strong);color:var(--txt);
+  border-radius:10px;padding:10px 12px;font-family:var(--mono);font-size:14px;outline:none;transition:.18s
+}
+input:focus,select:focus,textarea:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,224,198,.12)}
+select option{background:#0d1219}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{opacity:.35}
+.fare-row{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}
+.fare-btn{
+  font-family:var(--mono);font-size:13px;padding:7px 11px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--line-strong);background:rgba(255,255,255,.02);color:var(--txt-dim);transition:.15s
+}
+.fare-btn:hover{border-color:var(--teal);color:var(--txt)}
+.fare-btn.on{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 6px 16px rgba(255,47,69,.3)}
+.fare-btn.on::after{content:" ●";font-size:8px;vertical-align:2px;opacity:.85}
+.fare-note{font-size:11.5px;color:var(--txt-faint);margin-top:6px}
+.hint{font-size:12px;color:#8593a8;margin-top:6px;line-height:1.65}
+.switch{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;font-size:13.5px;color:var(--txt-dim);line-height:1.5}
+.switch input{display:none}
+.track{display:block;width:38px;height:21px;border-radius:99px;background:rgba(255,255,255,.09);border:1px solid var(--line-strong);position:relative;transition:.2s;flex:0 0 38px}
+.track::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:var(--txt-faint);transition:.2s}
+.switch input:checked + .track{background:rgba(0,224,198,.25);border-color:var(--teal)}
+.switch input:checked + .track::after{left:19px;background:var(--teal)}
+.radio-row{display:flex;gap:8px;flex-wrap:wrap}
+.radio-pill{
+  font-size:12.5px;padding:7px 12px;border-radius:99px;cursor:pointer;
+  border:1px solid var(--line-strong);color:var(--txt-dim);transition:.15s
+}
+.radio-pill.on{border-color:var(--amber);color:var(--amber);background:rgba(255,176,32,.10)}
+details{border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.22);padding:0;margin-top:10px}
+details summary{
+  cursor:pointer;padding:11px 14px;font-size:13px;color:var(--txt-dim);
+  font-family:var(--mono);list-style:none;display:flex;align-items:center;gap:8px
+}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"+";color:var(--amber);font-weight:600}
+details[open] summary::before{content:"−"}
+details .det-body{padding:0 14px 14px}
+textarea{font-size:12px;line-height:1.7;resize:vertical;min-height:120px}
+.mtable{width:100%;border-collapse:collapse;font-size:12.5px}
+.mtable th,.mtable td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.mtable th{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--txt-faint);text-transform:uppercase}
+.mtable td input{padding:6px 8px;font-size:12.5px}
+.mtable td.sys{font-family:var(--mono);color:var(--txt-dim)}
+.mtable td.ovr input{border-color:var(--amber);background:rgba(255,176,32,.07)}
+.scroll-x{overflow-x:auto}
+
+/* ---------- KPI ---------- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.kpi{
+  border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;
+  background:linear-gradient(160deg,var(--panel-2),rgba(10,14,20,.6));position:relative;overflow:hidden
+}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent,var(--teal))}
+.kpi .k-lbl{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--txt-faint);text-transform:uppercase}
+.kpi .k-val{font-family:var(--disp);font-size:clamp(26px,3.2vw,34px);font-weight:600;margin:8px 0 2px;line-height:1.05;color:var(--accent,var(--txt))}
+.kpi .k-sub{font-size:11.8px;color:#8593a8;line-height:1.6}
+
+/* ---------- charts ---------- */
+.chart-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.chart-card{
+  border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:20px 20px 14px;
+  box-shadow:0 18px 44px rgba(0,0,0,.32);min-width:0
+}
+.chart-card.wide{grid-column:1/-1}
+.cc-head{display:flex;align-items:baseline;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+.cc-head h4{font-size:15px;font-weight:500}
+.cc-head .sub{font-family:var(--mono);font-size:10.5px;color:var(--txt-faint);letter-spacing:.1em}
+.legend{display:flex;gap:10px 16px;flex-wrap:wrap;margin:8px 0 4px;max-width:100%}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:6px;vertical-align:-1px}
+.legend span{font-size:11.5px;color:var(--txt-dim);font-family:var(--mono);white-space:nowrap}
+svg.chart{display:block;width:100%;height:auto;overflow:visible}
+.chart-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+.chart-scroll::-webkit-scrollbar{height:6px}
+.chart-scroll::-webkit-scrollbar-thumb{background:#1e2a38;border-radius:6px}
+@media (max-width:760px){
+  .chart-scroll svg.chart{min-width:640px}
+  .chart-scroll.wide svg.chart{min-width:820px}
+}
+.tip{
+  position:fixed;pointer-events:none;z-index:200;opacity:0;transition:opacity .12s;
+  background:rgba(10,14,20,.97);border:1px solid var(--line-strong);border-radius:10px;
+  padding:9px 12px;font-family:var(--mono);font-size:12px;line-height:1.7;
+  box-shadow:0 12px 30px rgba(0,0,0,.6);max-width:280px
+}
+.tip b{color:var(--amber)}
+
+/* ---------- tables ---------- */
+.tbl-card{border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden;box-shadow:0 18px 44px rgba(0,0,0,.32)}
+.tbl-head{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.tbl-head h4{font-size:15px;font-weight:500}
+.tbl-head .sub{font-family:var(--mono);font-size:10.5px;color:var(--txt-faint)}
+.tbl-scroll{overflow-x:auto}
+table.data{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
+table.data th{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--txt-faint);
+  padding:11px 14px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line-strong);
+  position:sticky;top:0;background:#0e131a;vertical-align:middle
+}
+table.data th:first-child,table.data td:first-child{text-align:left}
+table.data td{padding:10px 14px;text-align:right;border-bottom:1px solid rgba(120,160,200,.08);font-family:var(--mono);white-space:nowrap;vertical-align:middle}
+table.data tbody tr:hover td{background:rgba(120,170,220,.045)}
+table.data tr.total td{font-weight:600;color:var(--amber);border-top:1px solid var(--line-strong);background:rgba(255,176,32,.05)}
+td.best{color:var(--teal);font-weight:600}
+td.worst{color:var(--red)}
+.pill{display:inline-block;font-family:var(--mono);font-size:10.5px;padding:2px 8px;border-radius:99px;border:1px solid var(--line-strong);color:var(--txt-dim)}
+.pill.ok{border-color:rgba(0,224,198,.45);color:var(--teal);background:rgba(0,224,198,.08)}
+.pill.warn{border-color:rgba(255,176,32,.45);color:var(--amber);background:rgba(255,176,32,.08)}
+
+/* ---------- rules ---------- */
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:stretch}
+.rule-card{border:1px solid var(--line);border-radius:16px;padding:22px;background:var(--panel);display:flex;flex-direction:column}
+.rule-card h4{font-family:var(--disp);font-size:18px;font-weight:500;margin-bottom:4px}
+.rule-card .r-tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--red);margin-bottom:12px}
+.rule-card ol,.rule-card ul{margin:0 0 14px 18px;font-size:13.5px;line-height:1.95;color:var(--txt-dim)}
+.rule-card li b{color:var(--txt);font-weight:500}
+.rule-card .note{margin-top:auto}
+.note{font-size:12px;color:var(--txt-faint);line-height:1.8;border-left:2px solid var(--line-strong);padding-left:12px}
+footer{padding:40px 0 60px;border-top:1px solid var(--line);margin-top:40px;font-size:12px;color:var(--txt-faint);line-height:1.9}
+.reveal{opacity:1;transform:none}
+html.js .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s cubic-bezier(.2,.7,.3,1),transform .7s cubic-bezier(.2,.7,.3,1)}
+html.js .reveal.in{opacity:1;transform:none}
+@media (max-width:900px){
+  .verdict{grid-template-columns:1fr}
+  .verdict-side{border-left:none;border-top:1px solid var(--line-strong)}
+  .chart-grid{grid-template-columns:minmax(0,1fr)}
+  .nav-links{display:none}
+}
+</style>
+</head>
+<body>
+<div id="prog"></div>
+<div class="tip" id="tip"></div>
+
+<header class="nav">
+  <div class="nav-in">
+    <div class="logo"><span class="logo-mark">M</span>METRO&nbsp;FARE&nbsp;LAB</div>
+    <nav class="nav-links">
+      <a href="#verdict">结论</a>
+      <a href="#controls">参数</a>
+      <a href="#kpi">指标</a>
+      <a href="#charts">图表</a>
+      <a href="#monthly">逐月</a>
+      <a href="#passes">计次票计划</a>
+      <a href="#rules">规则</a>
+    </nav>
+    <span class="tag-chip">SHANGHAI · 2026</span>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <section class="hero" id="top">
+    <div class="eyebrow">Commute Cost Simulator / 通勤成本测算</div>
+    <p class="lead">
+      上海地铁两种购票逻辑：<br/>
+      <b>常规票</b>一个自然月内累计满 90 元，后续乘次打 <b>9 折</b>至月底；
+      <b>计次票</b>分 35/45/60/90 次四档，购票后须在 <b>7 个自然日内激活</b>，激活当日及之后 <b>30 个自然日</b>运营时段内有效。<br/>
+      本页按你的<b>单次票价</b>、<b>每日乘车次数</b>与<b>出勤时段</b>（自动排除法定节假日与调休）逐日模拟，<br/>
+      给出真实支出对比。
+    </p>
+    <div class="hero-meta">
+      <span>票价档 <b id="hm-fare">—</b></span>
+      <span>通勤 <b id="hm-days">—</b> 个工作日</span>
+      <span>总乘车 <b id="hm-rides">—</b> 次</span>
+      <span>区间 <b id="hm-range">—</b></span>
+    </div>
+
+    <div class="verdict reveal" id="verdict">
+      <div class="verdict-main">
+        <div class="verdict-kicker">Recommendation / 当前最优方案</div>
+        <h2 id="vd-title">计算中…</h2>
+        <p id="vd-desc">正在按工作日逐日模拟两种购票方式。</p>
+      </div>
+      <div class="verdict-side">
+        <div class="vs-row">
+          <div class="lbl">常规票总支出</div>
+          <div class="num mono" id="vd-reg">—</div>
+          <div class="sub" id="vd-reg-sub">—</div>
+        </div>
+        <div class="vs-row">
+          <div class="lbl">最优方案总支出</div>
+          <div class="num mono pos" id="vd-best">—</div>
+          <div class="sub" id="vd-best-sub">—</div>
+        </div>
+        <div class="vs-row">
+          <div class="lbl">节省</div>
+          <div class="num mono neg" id="vd-save">—</div>
+          <div class="sub" id="vd-save-sub">—</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="controls">
+    <div class="sec-head reveal">
+      <span class="idx">01</span><h3>测算参数</h3>
+      <span class="desc">所有参数即时生效，下方指标、图表与表格同步刷新</span>
+    </div>
+    <div class="panel reveal">
+      <div class="grid-ctl">
+        <div class="field">
+          <span class="flabel">单次票价（元 / 次）</span>
+          <div class="fare-row" id="fareRow"></div>
+          <input type="number" id="fareInput" step="0.5" min="1" max="30" value="7">
+          <div class="fare-note" id="fareNote"></div>
+        </div>
+
+        <div class="field">
+          <label for="ridesPerDay">每日乘车次数</label>
+          <input type="number" id="ridesPerDay" min="1" max="12" step="1" value="2">
+          <div class="hint">早晚各一次，默认 2 次 / 天</div>
+        </div>
+
+        <div class="field">
+          <span class="flabel">出勤开始</span>
+          <div class="dpick" data-field="start">
+            <input type="text" class="dpick-text mono" id="startText" placeholder="yyyy-MM-dd" maxlength="10" autocomplete="off" spellcheck="false">
+            <button type="button" class="dpick-btn" data-open="start" title="打开日历" aria-label="选择开始日期">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>
+              </svg>
+            </button>
+            <div class="dpick-pop" id="startPop"></div>
+          </div>
+          <div class="hint">默认今天，可直接输入 yyyy-MM-dd 或点日历选择</div>
+        </div>
+
+        <div class="field">
+          <span class="flabel">出勤结束</span>
+          <div class="dpick" data-field="end">
+            <input type="text" class="dpick-text mono" id="endText" placeholder="yyyy-MM-dd" maxlength="10" autocomplete="off" spellcheck="false">
+            <button type="button" class="dpick-btn" data-open="end" title="打开日历" aria-label="选择结束日期">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>
+              </svg>
+            </button>
+            <div class="dpick-pop" id="endPop"></div>
+          </div>
+          <div class="hint" id="daysHint">—</div>
+        </div>
+
+        <div class="field">
+          <span class="flabel">快捷区间</span>
+          <div class="quick-row">
+            <span class="quick-pill" data-quick="today">今天</span>
+            <span class="quick-pill" data-quick="tomonth">本月至今</span>
+            <span class="quick-pill" data-quick="monthend">今天到月底</span>
+            <span class="quick-pill" data-quick="year">今年</span>
+          </div>
+          <div class="hint">一键套用常用出勤区间，日期格式统一为 yyyy-MM-dd</div>
+        </div>
+
+        <div class="field">
+          <span class="flabel">节假日处理</span>
+          <label class="switch"><input type="checkbox" id="exHoliday" checked><span class="track"></span>排除法定节假日（不出勤）</label>
+          <label class="switch" style="margin-top:10px"><input type="checkbox" id="useMakeup" checked><span class="track"></span>调休上班日计入出勤</label>
+        </div>
+
+        <div class="field">
+          <span class="flabel">90 元门槛生效口径</span>
+          <div class="radio-row" id="cumModeRow">
+            <span class="radio-pill on" data-mode="next">满 90 元后，后续乘次 9 折</span>
+            <span class="radio-pill" data-mode="this">使累计达 90 元的当次即 9 折</span>
+          </div>
+          <div class="hint">门槛按原价票价累计；两种口径仅在「跨过 90 元的那一乘」上有差别</div>
+        </div>
+      </div>
+
+      <details id="holDetails">
+        <summary>节假日 / 调休日历（可编辑，默认按 2026–2027 国务院安排预置）</summary>        <div class="det-body">
+          <div class="grid-ctl" style="margin-bottom:12px">
+            <div class="field">
+              <label for="holText">法定节假日（每行 YYYY-MM-DD）</label>
+              <textarea id="holText" spellcheck="false"></textarea>
+            </div>
+            <div class="field">
+              <label for="makeupText">调休上班日（每行 YYYY-MM-DD）</label>
+              <textarea id="makeupText" spellcheck="false"></textarea>
+            </div>
+          </div>
+          <div class="hint">修改后失焦即生效；节假日期间不产生乘车，按「每日乘车次数」自动扣减。</div>
+        </div>
+      </details>
+
+      <details id="ovrDetails">
+        <summary>逐月出勤天数覆盖（可选，留空则用系统计算值）</summary>
+        <div class="det-body">
+          <div class="scroll-x"><table class="mtable" id="ovrTable"></table></div>
+          <div class="hint">输入值将覆盖该月自动计算的工作日天数（含节假日排除与调休）。</div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section id="kpi">
+    <div class="sec-head reveal">
+      <span class="idx">02</span><h3>关键指标</h3>
+      <span class="desc">当前参数下的成本结构</span>
+    </div>
+    <div class="kpis reveal" id="kpiRow"></div>
+  </section>
+
+  <section id="charts">
+    <div class="sec-head reveal">
+      <span class="idx">03</span><h3>成本结构图表</h3>
+      <span class="desc">月度支出 · 累计曲线 · 票价敏感度 · 有效期利用</span>
+    </div>
+    <div class="chart-grid reveal">
+      <div class="chart-card wide">
+        <div class="cc-head"><h4>月度总支出对比</h4><span class="sub">常规票 vs 四档计次票 · 单位 元</span></div>
+        <div class="legend" id="lg1"></div>
+        <div class="chart-scroll wide"><svg class="chart" id="ch1" viewBox="0 0 1120 340" preserveAspectRatio="xMidYMid meet"></svg></div>
+      </div>
+      <div class="chart-card">
+        <div class="cc-head"><h4>累计支出走势</h4><span class="sub">元 / 累计</span></div>
+        <div class="legend" id="lg2"></div>
+        <div class="chart-scroll"><svg class="chart" id="ch2" viewBox="0 0 540 300" preserveAspectRatio="xMidYMid meet"></svg></div>
+      </div>
+      <div class="chart-card">
+        <div class="cc-head"><h4>票价敏感度</h4><span class="sub">单次票价 → 月均总支出</span></div>
+        <div class="legend" id="lg3"></div>
+        <div class="chart-scroll"><svg class="chart" id="ch3" viewBox="0 0 540 300" preserveAspectRatio="xMidYMid meet"></svg></div>
+      </div>
+      <div class="chart-card wide">
+        <div class="cc-head"><h4>计次票有效期与余次利用</h4><span class="sub">每张票自激活日起 31 天窗口内的乘车占用</span></div>
+        <div class="legend" id="lg4"></div>
+        <div class="chart-scroll wide"><svg class="chart" id="ch4" viewBox="0 0 1120 300" preserveAspectRatio="xMidYMid meet"></svg></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="monthly">
+    <div class="sec-head reveal">
+      <span class="idx">04</span><h3>逐月明细</h3>
+      <span class="desc">每月出勤天数、乘车次数与各方案支出</span>
+    </div>
+    <div class="tbl-card reveal">
+      <div class="tbl-head"><h4>月度成本对照表</h4><span class="sub">计次票成本按激活月份归集</span></div>
+      <div class="tbl-scroll"><table class="data" id="monthTable"></table></div>
+    </div>
+  </section>
+
+  <section id="passes">
+    <div class="sec-head reveal">
+      <span class="idx">05</span><h3>计次票购买与激活计划</h3>
+      <span class="desc">购票后 7 个自然日内须激活，激活当日 + 30 个自然日内有效</span>
+    </div>
+    <div class="tbl-card reveal">
+      <div class="tbl-head"><h4>最优计次票方案明细</h4><span class="sub" id="passSub">—</span></div>
+      <div class="tbl-scroll"><table class="data" id="passTable"></table></div>
+    </div>
+  </section>
+
+  <section id="rules">
+    <div class="sec-head reveal">
+      <span class="idx">06</span><h3>规则与测算假设</h3>
+    </div>
+    <div class="rules reveal">
+      <div class="rule-card">
+        <div class="r-tag">Option A</div>
+        <h4>常规票 · 月度累积 9 折</h4>
+        <ul>
+          <li>按自然月计算，<b>每月累计额度重置</b>，不跨月结转。</li>
+          <li>月内乘车金额累计满 <b>90 元</b>后，<b>后续乘次票价 9 折</b>。</li>
+          <li>优惠仅适用至<b>当月最后一天</b>，次月重新从 0 累计。</li>
+          <li>门槛按<b>原价票价</b>累计，9 折后的实付金额不重复计入门槛。</li>
+          <li>默认不叠加其他优惠。</li>
+        </ul>
+        <div class="note">本测算支持两种门槛口径：「满 90 元后，后续乘次 9 折」与「使累计达 90 元的当次即 9 折」，可在参数区切换。</div>
+      </div>
+      <div class="rule-card">
+        <div class="r-tag">Option B</div>
+        <h4>计次票 · 四档有效期票</h4>
+        <ul>
+          <li>四档票价：<b>35 次 / 190 元</b>、<b>45 次 / 210 元</b>、<b>60 次 / 270 元</b>、<b>90 次 / 390 元</b>。</li>
+          <li>购买后须在 <b>7 个自然日内手动激活</b>，逾期失效。</li>
+          <li>自激活当日起，<b>激活当日及之后 30 个自然日</b>运营时段内有效（按 31 天窗口计算）。</li>
+          <li>超出次数或超期后需另购新票。</li>
+        </ul>
+        <div class="note">测算按<b>最少票数</b>原则求解（区间划分动态规划），而非简单按需激活：一张票可跨越自然月，覆盖其有效期内所有需要的乘次。</div>
+      </div>
+      <div class="rule-card">
+        <div class="r-tag">Method</div>
+        <h4>出勤日与模拟方法</h4>
+        <ul>
+          <li>出勤日 = 区间内工作日 − 法定节假日 + 调休上班日。</li>
+          <li>常规票逐日累计：未达 90 元按原价，达 90 元后按 9 折，门槛按原价票价累计、每月重置。</li>
+          <li>计次票对乘车序列做<b>区间划分动态规划</b>：一张票覆盖的乘车段需同时满足「次数 ≤ 档位上限」与「首末乘车日跨度 ≤ 30 天」，求得最少票数即为最低成本。</li>
+          <li><b>混合方案</b>把两种票放进同一个 DP：常规票按「月内某一段」成块，计次票按「某一段乘车」成块，取全局最小成本，因此结果<b>必然不劣于</b>任一单一方案。</li>
+          <li>9 折后金额保留 2 位小数；跨月计次票成本按其覆盖的乘车次数均摊回各月。</li>
+        </ul>
+        <div class="note">结果为基于上述规则的模拟测算，实际以上海地铁官方 App 与现场规则为准。</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    上海地铁通勤优惠测算台 · 单文件离线可用页面 · 数据为规则模拟，非官方报价<br>
+    规则依据：常规票自然月累计 90 元后 9 折至月底；计次票 35/45/60/90 次四档，购票后 7 日内激活，自激活日起 30 个自然日有效。
+  </footer>
+</div>
+
+<script>
+/* ============ 数据与常量 ============ */
+const FARES = [3,4,5,6,7,8,9,10];
+const FARE_HINT = {
+  3:"0–6 公里（站内短途）",4:"6–12 公里",5:"12–20 公里",6:"20–30 公里",
+  7:"30–40 公里",8:"40–50 公里",9:"50–60 公里",10:"60 公里以上（跨区远途）"
+};
+const TIERS = [
+  {n:35, price:190, name:"35次票"},
+  {n:45, price:210, name:"45次票"},
+  {n:60, price:270, name:"60次票"},
+  {n:90, price:390, name:"90次票"}
+];
+const THRESHOLD = 90, DISCOUNT = 0.9, VALID_DAYS = 30, ACTIVATE_DEADLINE = 7;
+
+/* 预置节假日（参考 2026–2027 安排，可在页面内编辑修正） */
+const DEFAULT_HOLIDAYS = [
+  "2027-01-01","2027-01-02","2027-01-03",
+  "2027-02-05","2027-02-06","2027-02-07","2027-02-08","2027-02-09","2027-02-10","2027-02-11",
+  "2027-04-03","2027-04-04","2027-04-05",
+  "2027-05-01","2027-05-02","2027-05-03","2027-05-04","2027-05-05",
+  "2027-05-29","2027-05-30","2027-05-31",
+  "2027-09-15","2027-09-16","2027-09-17",
+  "2027-10-01","2027-10-02","2027-10-03","2027-10-04","2027-10-05","2027-10-06","2027-10-07","2027-10-08"
+];
+const DEFAULT_MAKEUP = [
+  "2027-01-31", "2027-02-14",
+  "2027-05-08",
+  "2027-09-26",
+  "2027-10-09"
+];
+
+/* ============ 工具 ============ */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const pad = n => String(n).padStart(2,"0");
+const ymd = d => d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate());
+const parseD = s => { const [y,m,d]=s.split("-").map(Number); return new Date(Date.UTC(y,m-1,d)); };
+const addDays = (d,n) => { const x=new Date(d.getTime()); x.setUTCDate(x.getUTCDate()+n); return x; };
+const diffDays = (a,b) => Math.round((b-a)/86400000);
+const dow = d => d.getUTCDay();
+const isWeekend = d => dow(d)===0 || dow(d)===6;
+const ym = s => s.slice(0,7);
+const yuan = n => "¥" + (Math.round(n*100)/100).toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const yuan0 = n => "¥" + Math.round(n).toLocaleString("zh-CN");
+
+/* ============ 状态 ============ */
+const localYmd = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const TODAY = localYmd(new Date());
+const monthEndOf = s => { const d=parseD(s); const e=new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth()+1, 0)); return ymd(e); };
+const S = {
+  fare:7, ridesPerDay:2, start:TODAY, end:monthEndOf(TODAY),
+  exHoliday:true, useMakeup:true,   cumMode:"next",
+  holidays:[...DEFAULT_HOLIDAYS], makeup:[...DEFAULT_MAKEUP],
+  overrides:{}
+};
+
+/* ============ 混合方案：统一 DP（常规按自然月成块，计次票按区间成块） ============ */
+function planHybrid(rides, reg, tiers){
+  const n = rides.length;
+  const monthEnd = new Array(n).fill(-1);   // 该乘车序列位置所属自然月的最后下标
+  for(let i=0;i<n;i++){
+    let e=i;
+    while(e+1<n && rides[e+1].month===rides[i].month) e++;
+    for(let k=i;k<=e;k++) monthEnd[k]=e;
+    i=e;
+  }
+  // 常规票覆盖某月「从 i 到月末」的成本（该段重新从 0 累计 90 元门槛）
+  const regSuffix = new Array(n).fill(null);
+  const regSuffixCost = i=>{
+    if(regSuffix[i]!==null) return regSuffix[i];
+    const seg = rides.slice(i, monthEnd[i]+1);
+    const s = simRegular(seg, S.fare, S.cumMode);
+    regSuffix[i] = s.total;
+    return s.total;
+  };
+  const INF = 1e12;
+  const dp = new Array(n+1).fill(INF);
+  const from = new Array(n+1).fill(null);
+  dp[0]=0;
+  for(let i=0;i<n;i++){
+    if(dp[i]>=INF) continue;
+    // 转移 A：常规票覆盖「i → 月末」这一段
+    {
+      const e = monthEnd[i];
+      const c = dp[i] + regSuffixCost(i);
+      if(c < dp[e+1]){ dp[e+1]=c; from[e+1]={type:"reg", i, e, month:rides[i].month, cost:regSuffixCost(i)}; }
+    }
+    // 转移 B：一段连续乘车由一张计次票覆盖
+    tiers.forEach(t=>{
+      for(let j=i;j<n;j++){
+        if(j-i+1 > t.n) break;
+        if(rides[j].day - rides[i].day > VALID_DAYS) break;
+        const c = dp[i] + t.price;
+        if(c < dp[j+1]){ dp[j+1]=c; from[j+1]={type:"ticket", i, j, tier:t}; }
+      }
+    });
+  }
+  const blocks=[]; let cur=n;
+  while(cur>0 && from[cur]){ const f=from[cur]; blocks.unshift(f); cur=f.i; }
+  const total = dp[n];
+  const tickets = blocks.filter(b=>b.type==="ticket").map((b,k)=>({
+    idx:k+1, start:rides[b.i].date, end:ymd(addDays(parseD(rides[b.i].date),VALID_DAYS)),
+    n:b.tier.n, used:b.j-b.i+1, price:b.tier.price, remaining:b.tier.n-(b.j-b.i+1), tierName:b.tier.name
+  }));
+  // 月度归集：计次票成本按其覆盖的乘车次数均摊到所属自然月（跨月票会被拆分）
+  const monthCost = new Map();
+  blocks.forEach(b=>{
+    if(b.type==="reg"){
+      const m=b.month;
+      const e=monthCost.get(m)||{month:m,cost:0,reg:0,tier:0};
+      e.cost+=b.cost; e.reg+=b.cost; monthCost.set(m,e);
+    }else{
+      const used=b.j-b.i+1, per=b.tier.price/used;
+      for(let k=b.i;k<=b.j;k++){
+        const m=rides[k].month;
+        const e=monthCost.get(m)||{month:m,cost:0,reg:0,tier:0};
+        e.cost+=per; e.tier+=per; monthCost.set(m,e);
+      }
+    }
+  });
+  const monthList=[...monthCost.values()].sort((a,b)=>a.month<b.month?-1:1).map(e=>{
+    const hasReg=e.reg>0.005, hasTier=e.tier>0.005;
+    return {...e, pick: hasReg&&hasTier ? "计次票+常规票" : (hasTier ? "计次票" : "常规票")};
+  });
+  const tierMonths = monthList.filter(e=>e.tier>0.005).length;
+  return {total, blocks, months:monthList, tickets, tierMonths};
+}
+
+/* ============ 日期选择器（yyyy-MM-dd） ============ */
+const DP = {start:{view:null,open:false}, end:{view:null,open:false}};
+function dpSet(which, val, silent){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(val)) return false;
+  const d = parseD(val);
+  if(isNaN(d.getTime()) || ymd(d)!==val) return false;
+  if(which==="start"){
+    if(val > S.end) S.end = val;
+    S.start = val;
+  }else{
+    if(val < S.start) S.start = val;
+    S.end = val;
+  }
+  DP[which].view = val.slice(0,7);
+  syncDateInputs();
+  if(!silent) update();
+  return true;
+}
+function syncDateInputs(){
+  $("#startText").value = S.start;
+  $("#endText").value = S.end;
+  $("#startText").classList.remove("invalid");
+  $("#endText").classList.remove("invalid");
+}
+function dpRender(which){
+  const pop = $("#"+(which==="start"?"startPop":"endPop"));
+  const cur = S[which];
+  const view = DP[which].view || cur.slice(0,7);
+  const [vy, vm] = view.split("-").map(Number);
+  const first = new Date(Date.UTC(vy, vm-1, 1));
+  const daysInMonth = new Date(Date.UTC(vy, vm, 0)).getUTCDate();
+  const lead = (first.getUTCDay()+6)%7;          // 周一为一周起点
+  const lo = S.start, hi = S.end;
+  const todayStr = TODAY;
+  let cells = "";
+  for(let i=0;i<lead;i++) cells += `<div class="dp-day out"></div>`;
+  for(let d=1;d<=daysInMonth;d++){
+    const key = vy+"-"+pad(vm)+"-"+pad(d);
+    const cls = ["dp-day"];
+    if(key===todayStr) cls.push("today");
+    if(key>=lo && key<=hi) cls.push("inrange");
+    if(key===cur) cls.push("sel");
+    cells += `<div class="${cls.join(" ")}" data-date="${key}">${d}</div>`;
+  }
+  pop.innerHTML = `
+    <div class="dp-head">
+      <div class="dp-nav">
+        <button type="button" data-nav="prev" title="上一月">‹</button>
+      </div>
+      <div class="dp-title">${vy} 年 ${vm} 月</div>
+      <div class="dp-nav">
+        <button type="button" data-nav="next" title="下一月">›</button>
+      </div>
+    </div>
+    <div class="dp-grid">
+      ${["一","二","三","四","五","六","日"].map(w=>`<div class="dp-wd">${w}</div>`).join("")}
+      ${cells}
+    </div>
+    <div class="dp-foot">
+      <button type="button" data-pick="today">今天</button>
+      <button type="button" data-pick="monthStart">本月 1 日</button>
+      <button type="button" data-pick="monthEnd">本月末</button>
+    </div>`;
+}
+function dpOpen(which){
+  const other = which==="start"?"end":"start";
+  if(DP[other].open) dpClose(other);
+  DP[which].open = true;
+  DP[which].view = S[which].slice(0,7);
+  dpRender(which);
+  const pop = $("#"+(which==="start"?"startPop":"endPop"));
+  pop.classList.add("open");
+  $(".dpick-btn[data-open="+which+"]").classList.add("open");
+  dpFlip(which);
+}
+/* 若下方空间不足则向上弹出 */
+function dpFlip(which){
+  const pop = $("#"+(which==="start"?"startPop":"endPop"));
+  pop.classList.remove("flip");
+  const anchor = pop.parentElement.getBoundingClientRect();
+  const below = innerHeight - anchor.bottom;
+  const above = anchor.top;
+  if(below < 330 && above > below) pop.classList.add("flip");
+}
+function dpClose(which){
+  DP[which].open = false;
+  $("#"+(which==="start"?"startPop":"endPop")).classList.remove("open");
+  $(".dpick-btn[data-open="+which+"]").classList.remove("open");
+}
+function dpCloseAll(){ dpClose("start"); dpClose("end"); }
+function dpShift(which, delta){
+  const view = DP[which].view || S[which].slice(0,7);
+  const [vy, vm] = view.split("-").map(Number);
+  const d = new Date(Date.UTC(vy, vm-1+delta, 1));
+  DP[which].view = ymd(d).slice(0,7);
+  dpRender(which);
+}
+function initDatePicker(){
+  syncDateInputs();
+  $$(".dpick-btn").forEach(b=>b.addEventListener("click",e=>{
+    e.stopPropagation();
+    const w=b.dataset.open;
+    if(DP[w].open) dpClose(w); else dpOpen(w);
+  }));
+  document.addEventListener("click",e=>{
+    if(!e.target.closest(".dpick")) dpCloseAll();
+    const pop=e.target.closest(".dpick-pop");
+    if(!pop) return;
+    const w = pop.id==="startPop" ? "start" : "end";
+    const day=e.target.closest(".dp-day[data-date]");
+    if(day){ dpSet(w,day.dataset.date); dpClose(w); return; }
+    const nav=pop.querySelector("[data-nav]");
+    if(nav){ dpShift(w, nav.dataset.nav==="next"?1:-1); return; }
+    const pick=pop.querySelector("[data-pick]");
+    if(pick){
+      const k=pick.dataset.pick;
+      const base=parseD(S[w]);
+      let v;
+      if(k==="today") v=TODAY;
+      else if(k==="monthStart") v=ymd(new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), 1)));
+      else v=monthEndOf(S[w]);
+      dpSet(w,v); dpClose(w);
+    }
+  });
+  // 文本输入：失焦时按 yyyy-MM-dd 解析
+  [["startText","start"],["endText","end"]].forEach(([id,w])=>{
+    const inp=$("#"+id);
+    inp.addEventListener("blur",()=>{
+      const raw=inp.value.trim();
+      if(raw===S[w]){ inp.classList.remove("invalid"); return; }
+      if(dpSet(w,raw,true)){ inp.classList.remove("invalid"); update(); }
+      else { inp.classList.add("invalid"); setTimeout(()=>{inp.classList.remove("invalid"); inp.value=S[w];},900); }
+    });
+    inp.addEventListener("keydown",e=>{ if(e.key==="Enter") inp.blur(); });
+  });
+  // 页面滚动时重新判断弹出方向
+  addEventListener("scroll",()=>{ if(DP.start.open) dpFlip("start"); if(DP.end.open) dpFlip("end"); },{passive:true});
+  addEventListener("resize",()=>{ if(DP.start.open) dpFlip("start"); if(DP.end.open) dpFlip("end"); });
+  // 快捷区间
+  $$(".quick-pill").forEach(p=>p.addEventListener("click",()=>{
+    const k=p.dataset.quick;
+    const now=new Date();
+    if(k==="today"){ S.start=TODAY; S.end=TODAY; }
+    else if(k==="tomonth"){ S.start=localYmd(new Date(now.getFullYear(), now.getMonth(), 1)); S.end=TODAY; }
+    else if(k==="monthend"){ S.start=TODAY; S.end=monthEndOf(TODAY); }
+    else if(k==="year"){ S.start=localYmd(new Date(now.getFullYear(),0,1)); S.end=localYmd(new Date(now.getFullYear(),11,31)); }
+    DP.start.view=S.start.slice(0,7); DP.end.view=S.end.slice(0,7);
+    syncDateInputs(); update();
+    $$(".quick-pill").forEach(x=>x.classList.toggle("on", x.dataset.quick===k));
+  }));
+  // 默认区间为「今天到月底」，对应快捷项高亮
+  $$(".quick-pill").forEach(x=>x.classList.toggle("on",
+    x.dataset.quick==="monthend" && S.start===TODAY && S.end===monthEndOf(TODAY)));
+  // 手动改动日期后取消快捷项高亮
+  [["startText","start"],["endText","end"]].forEach(([id,w])=>{
+    $("#"+id).addEventListener("input",()=>{
+      $$(".quick-pill").forEach(x=>x.classList.remove("on"));
+    });
+  });
+}
+
+/* ============ 总体求解 ============ */
+let TIER_CACHE = null;                       // 计次票方案与票价无关，按乘车序列缓存
+function tierPlans(rides){
+  const key = rides.length + "|" + (rides[0]?rides[0].date:"") + "|" + (rides[rides.length-1]?rides[rides.length-1].date:"") + "|" + S.ridesPerDay + "|" + JSON.stringify(S.overrides);
+  if(TIER_CACHE && TIER_CACHE.key===key) return TIER_CACHE.list;
+  const list = TIERS.map(t => simTier(rides, t));
+  TIER_CACHE = {key, list};
+  return list;
+}
+function solve(){
+  const {rides, daysByMonth} = buildRides();
+  const reg = simRegular(rides, S.fare, S.cumMode);
+  const tierRes = tierPlans(rides);
+  const bestTier = tierRes.reduce((a,b)=> b.total<a.total ? b : a, tierRes[0]);
+  const bestIsTier = bestTier.total < reg.total;
+  const bestTotal = bestIsTier ? bestTier.total : reg.total;
+
+  /* 混合方案：常规票成块 / 计次票成块的统一 DP，结果必然不劣于任一单一方案 */
+  const hybrid = planHybrid(rides, reg, TIERS);
+
+  return {rides, daysByMonth, reg, tierRes, bestTier, bestIsTier, bestTotal, hybrid,
+    save: reg.total - bestTotal, saveRate: reg.total? (reg.total-bestTotal)/reg.total : 0};
+}
+
+/* ============ SVG 绘图工具 ============ */
+const NS="http://www.w3.org/2000/svg";
+function el(tag,attrs={},text){
+  const n=document.createElementNS(NS,tag);
+  for(const k in attrs) n.setAttribute(k,attrs[k]);
+  if(text!==undefined) n.textContent=text;
+  return n;
+}
+/* 取「好看」的坐标轴上界：让每格步长为 1/2/2.5/5×10^k 的整数倍 */
+function niceScale(max, ticks){
+  ticks = ticks||4;
+  if(max<=0) return {ymax:10, step:2.5};
+  const raw = max/ticks;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const norm = raw/mag;
+  const mult = norm<=1?1: norm<=2?2: norm<=2.5?2.5: norm<=5?5:10;
+  const step = mult*mag;
+  return {ymax: step*ticks, step};
+}
+function drawAxes(svg,W,H,pad,ymax,xlabels,opts={}){
+  svg.innerHTML="";
+  const ticks=opts.ticks||4;
+  const fmtY=opts.fmtY||(v=>Math.abs(v)>=1000? (v/1000).toFixed(v%1000===0?0:1)+"k" : (Number.isInteger(v)?v:v.toFixed(1)));
+  for(let i=0;i<=ticks;i++){
+    const v=ymax*i/ticks, y=H-pad.b-(H-pad.t-pad.b)*i/ticks;
+    svg.appendChild(el("line",{x1:pad.l,x2:W-pad.r,y1:y,y2:y,stroke:"rgba(120,160,200,.13)","stroke-width":1}));
+    svg.appendChild(el("text",{x:pad.l-8,y:y+4,"text-anchor":"end",fill:"#61708a","font-size":10.5,"font-family":"IBM Plex Mono,monospace"},fmtY(v)));
+  }
+  const n=xlabels.length, step=(W-pad.l-pad.r)/Math.max(1,n);
+  xlabels.forEach((lb,i)=>{
+    const x=pad.l+step*i+step/2;
+    if(i% (opts.skip||1)===0)
+      svg.appendChild(el("text",{x,y:H-pad.b+16,"text-anchor":"middle",fill:"#61708a","font-size":10.5,"font-family":"IBM Plex Mono,monospace"},lb));
+  });
+  return step;
+}
+function tip(node,txt){ node.setAttribute("data-tip",txt); node.style.cursor="crosshair"; }
+
+/* ============ 图表 1：月度支出分组柱 ============ */
+function chartMonthly(res){
+  const svg=$("#ch1"), W=1120,H=340,pad={t:16,r:16,b:34,l:62};
+  const months = res.reg.months.map(m=>m.month);
+  const series=[
+    {name:"常规票",color:"#4ea3ff",get:m=>{const x=res.reg.months.find(v=>v.month===m);return x?x.cost:0;}},
+    ...res.tierRes.map((t,i)=>({name:t.tier.name,color:["#a78bfa","#ffb020","#ff2f45","#00e0c6"][i],
+      get:m=>{const x=t.months.find(v=>v.month===m);return x?x.cost:0;}})),
+    {name:"混合方案",color:"#ff8ac4",get:m=>{const x=res.hybrid.months.find(v=>v.month===m);return x?x.cost:0;}}
+  ];
+  let ymax=0; series.forEach(s=>months.forEach(m=>ymax=Math.max(ymax,s.get(m))));
+  ymax = niceScale(ymax,4).ymax;
+  const step=drawAxes(svg,W,H,pad,ymax,months.map(m=>m.slice(5)+"月"),{skip:Math.ceil(months.length/12)});
+  const gw=step*0.86, bw=gw/series.length;
+  months.forEach((m,i)=>{
+    const gx=pad.l+step*i+(step-gw)/2;
+    series.forEach((s,j)=>{
+      const v=s.get(m); if(v<=0) return;
+      const h=(H-pad.t-pad.b)*v/ymax, y=H-pad.b-h;
+      const r=el("rect",{x:gx+j*bw+1,y,width:Math.max(1,bw-2),height:h,rx:2,fill:s.color,opacity:.85});
+      tip(r,`<b>${m}</b> · ${s.name}<br>当月支出 ${yuan(v)}`);
+      svg.appendChild(r);
+    });
+  });
+  $("#lg1").innerHTML = series.map(s=>`<span><i style="background:${s.color}"></i>${s.name}</span>`).join("");
+}
+
+/* ============ 图表 2：累计支出走势 ============ */
+function chartCumulative(res){
+  const svg=$("#ch2"), W=540,H=300,pad={t:16,r:14,b:34,l:56};
+  const months=res.reg.months.map(m=>m.month);
+  const series=[
+    {name:"常规票",color:"#4ea3ff",vals:(()=>{let c=0;return months.map(m=>{const x=res.reg.months.find(v=>v.month===m);c+=x?x.cost:0;return c;});})()},
+    ...res.tierRes.map((t,i)=>({name:t.tier.name,color:["#a78bfa","#ffb020","#ff2f45","#00e0c6"][i],
+      vals:(()=>{let c=0;return months.map(m=>{const x=t.months.find(v=>v.month===m);c+=x?x.cost:0;return c;});})()})),
+    {name:"混合方案",color:"#ff8ac4",vals:(()=>{let c=0;return months.map(m=>{const x=res.hybrid.months.find(v=>v.month===m);c+=x?x.cost:0;return c;});})()}
+  ];
+  let ymax=0; series.forEach(s=>s.vals.forEach(v=>ymax=Math.max(ymax,v)));
+  ymax=niceScale(ymax,4).ymax;
+  const step=drawAxes(svg,W,H,pad,ymax,months.map(m=>m.slice(5)),{skip:Math.ceil(months.length/6)});
+  series.forEach(s=>{
+    const pts=s.vals.map((v,i)=>[pad.l+step*i+step/2, H-pad.b-(H-pad.t-pad.b)*v/ymax]);
+    svg.appendChild(el("path",{d:pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" "),
+      fill:"none",stroke:s.color,"stroke-width":2.2,"stroke-linejoin":"round","stroke-linecap":"round"}));
+    pts.forEach((p,i)=>{
+      const c=el("circle",{cx:p[0],cy:p[1],r:3,fill:"#0a0e14",stroke:s.color,"stroke-width":2});
+      tip(c,`<b>${months[i]}</b> · ${s.name}<br>累计 ${yuan(s.vals[i])}`);
+      svg.appendChild(c);
+    });
+  });
+  $("#lg2").innerHTML=series.map(s=>`<span><i style="background:${s.color}"></i>${s.name}</span>`).join("");
+}
+
+/* ============ 图表 3：票价敏感度 ============ */
+function chartSensitivity(rides, tierRes){
+  const svg=$("#ch3"), W=540,H=300,pad={t:16,r:14,b:40,l:56};
+  const fares=[]; for(let f=2;f<=14;f+=0.5) fares.push(f);
+  const reg=[];
+  fares.forEach(f=>{
+    const r=simRegular(rides,f,S.cumMode);
+    reg.push(r.total/(r.months.length||1));
+  });
+  // 计次票总支出与票价无关，固定为当前乘车序列下的各档结果
+  const mCount = Math.max(1, simRegular(rides,S.fare,S.cumMode).months.length);
+  const tiers = tierRes.map(t=>fares.map(()=>t.total/mCount));
+  let ymax=0; reg.forEach(v=>ymax=Math.max(ymax,v)); tiers.forEach(a=>a.forEach(v=>ymax=Math.max(ymax,v)));
+  ymax=niceScale(ymax,4).ymax;
+  const labels=fares.map(f=>f.toFixed(0));
+  const step=drawAxes(svg,W,H,pad,ymax,labels,{skip:2});
+  const colors=["#a78bfa","#ffb020","#ff2f45","#00e0c6"];
+  const mk=(name,color,vals)=>{
+    const pts=vals.map((v,i)=>[pad.l+step*i+step/2, H-pad.b-(H-pad.t-pad.b)*v/ymax]);
+    svg.appendChild(el("path",{d:pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" "),
+      fill:"none",stroke:color,"stroke-width":2.2,"stroke-linecap":"round"}));
+    pts.forEach((p,i)=>{
+      const c=el("circle",{cx:p[0],cy:p[1],r:2.8,fill:"#0a0e14",stroke:color,"stroke-width":1.8});
+      tip(c,`<b>票价 ${fares[i]} 元</b><br>${name} 月均 ${yuan(vals[i])}`);
+      svg.appendChild(c);
+    });
+  };
+  mk("常规票","#4ea3ff",reg);
+  tiers.forEach((a,i)=>mk(TIERS[i].name,colors[i],a));
+  // 交点标注：常规票 vs 最优计次票
+  const bestIdx=[];
+  fares.forEach((f,i)=>{
+    let bi=0;
+    for(let k=1;k<tiers.length;k++) if(tiers[k][i] < tiers[bi][i]) bi=k;
+    bestIdx.push(bi);
+  });
+  let cross=null;
+  for(let i=1;i<fares.length;i++){
+    const idx=bestIdx[i];
+    if(tiers[idx][i-1]>=reg[i-1] && tiers[idx][i]<=reg[i]){ cross={i,idx}; break; }
+  }
+  if(cross){
+    const x=pad.l+step*cross.i+step/2;
+    svg.appendChild(el("line",{x1:x,x2:x,y1:pad.t,y2:H-pad.b,stroke:"rgba(255,176,32,.5)","stroke-width":1,"stroke-dasharray":"4 4"}));
+    svg.appendChild(el("text",{x:x+5,y:pad.t+12,fill:"#ffb020","font-size":10.5,"font-family":"IBM Plex Mono,monospace"},
+      `≈${fares[cross.i]}元起计次票更优`));
+  }
+  $("#lg3").innerHTML=`<span><i style="background:#4ea3ff"></i>常规票</span>`+TIERS.map((t,i)=>`<span><i style="background:${colors[i]}"></i>${t.name}</span>`).join("");
+}
+
+/* ============ 图表 4：计次票有效期利用 ============ */
+function chartPassTimeline(res){
+  const svg=$("#ch4"), pad={t:16,r:16,b:34,l:120};
+  const list=res.hybrid.tickets;
+  if(!list.length){
+    svg.setAttribute("viewBox","0 0 1120 300");
+    svg.innerHTML=`<text x="560" y="150" fill="#61708a" text-anchor="middle" font-size="13" font-family="IBM Plex Mono,monospace">当前参数下最优方案全部使用常规票，无需计次票</text>`;
+    $("#lg4").innerHTML=""; return;
+  }
+  const W=1120;
+  const rowH=20;
+  const H=Math.max(210, pad.t + list.length*(rowH+4) + pad.b);
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  const d0=parseD(S.start), d1=parseD(S.end), span=Math.max(1,diffDays(d0,d1));
+  for(let i=0;i<list.length;i++){
+    const t0=list[i], y=pad.t+i*(rowH+4);
+    const x0=pad.l+(diffDays(d0,parseD(t0.start))/span)*(W-pad.l-pad.r);
+    const x1=pad.l+(diffDays(d0,parseD(t0.end))/span)*(W-pad.l-pad.r);
+    const w=Math.max(3,x1-x0);
+    svg.appendChild(el("rect",{x:pad.l,y,width:W-pad.l-pad.r,height:rowH,fill:"rgba(255,255,255,.022)",rx:2}));
+    const bg=el("rect",{x:x0,y,width:w,height:rowH,rx:2,fill:"rgba(0,224,198,.16)",stroke:"rgba(0,224,198,.45)","stroke-width":1});
+    svg.appendChild(bg);
+    const usedW=w*(t0.used/t0.n);
+    const fg=el("rect",{x:x0,y,width:usedW,height:rowH,rx:2,fill:"#00e0c6",opacity:.9});
+    svg.appendChild(fg);
+    if(t0.remaining>0){
+      const over=el("rect",{x:x0+usedW,y,width:Math.max(0,w-usedW),height:rowH,rx:2,fill:"rgba(255,47,69,.5)"});
+      svg.appendChild(over);
+      tip(over,`<b>余次 ${t0.remaining} 次</b>（到期作废）`);
+    }
+    const label=el("text",{x:pad.l-8,y:y+rowH/2+4,"text-anchor":"end",fill:"#93a3b8","font-size":10,"font-family":"IBM Plex Mono,monospace"},
+      `#${String(i+1).padStart(2,"0")} ${t0.start}`);
+    svg.appendChild(label);
+    tip(bg,`<b>第 ${i+1} 张 · ${t0.tierName}（${t0.n}次/${yuan0(t0.price)}）</b><br>激活 ${t0.start} → 有效至 ${t0.end}<br>已用 ${t0.used} 次 · 剩余 ${t0.remaining} 次`);
+    tip(fg,`<b>已使用 ${t0.used} 次</b><br>单次均价 ${yuan(t0.price/t0.used)}`);
+  }
+  const ticks=[];
+  const stepDays=Math.ceil(span/8);
+  for(let d=0;d<=span;d+=stepDays) ticks.push(ymd(addDays(d0,d)).slice(0,7));
+  ticks.forEach((tk,i)=>{
+    const x=pad.l+(i*stepDays/span)*(W-pad.l-pad.r);
+    svg.appendChild(el("text",{x,y:H-pad.b+16,"text-anchor":"middle",fill:"#61708a","font-size":10.5,"font-family":"IBM Plex Mono,monospace"},tk));
+  });
+  $("#lg4").innerHTML=`<span><i style="background:#00e0c6"></i>已使用次数</span><span><i style="background:#ff2f45"></i>到期作废余次</span><span><i style="background:rgba(0,224,198,.25)"></i>有效期窗口（激活+30天）</span>`;
+}
+
+/* ============ KPI ============ */
+function renderKPI(res){
+  const reg=res.reg, bt=res.bestTier, hy=res.hybrid;
+  const r2 = v => Math.round(v*100)/100;
+  const avgReg=reg.total/(reg.months.length||1);
+  const bestTotal=Math.min(reg.total,bt.total,hy.total);
+  const items=[
+    {l:"常规票总支出",v:yuan0(reg.total),s:`月均 ${yuan0(avgReg)} · 共 ${reg.months.length} 个自然月`,c:"#4ea3ff"},
+    {l:"最优计次票总支出",v:yuan0(bt.total),s:`月均 ${yuan0(bt.total/(bt.months.length||1))} · 需 ${bt.tickets.length} 张`,c:"#00e0c6"},
+    {l:"混合方案（逐块择优）",v:yuan0(hy.total),s:`${hy.tierMonths} 个月计次票 · ${hy.months.length-hy.tierMonths} 个月常规票 · 必不劣于单一方案`,c:"#ff8ac4"},
+    {l:"节省金额",v:yuan0(Math.max(0,r2(reg.total)-r2(bestTotal))),s:`较常规票省 ${((r2(reg.total)-r2(bestTotal))/(r2(reg.total)||1)*100).toFixed(1)}%`,c:(r2(reg.total)-r2(bestTotal))>0.005?"#ffb020":"#61708a"},
+    {l:"9折乘次占比",v:reg.discountRides+" / "+res.rides.length,s:`${(reg.discountRides/Math.max(1,res.rides.length)*100).toFixed(0)}% 的乘次享受 9 折`,c:"#a78bfa"},
+    {l:"计次票单次均价",v:yuan(bt.avgPerRide),s:`余次作废 ${bt.leftover} 次 · 有效利用率 ${(bt.coverage*100).toFixed(0)}%`,c:"#ffb020"},
+    {l:"单票次数上限",v:bt.tier.n+" 次",s:`档位价 ${yuan0(bt.tier.price)} · ${yuan(bt.tier.price/bt.tier.n)}/次`,c:"#ff2f45"},
+    {l:"出勤 / 乘车",v:new Set(res.rides.map(r=>r.date)).size+" 天",s:`共 ${res.rides.length} 次乘车 · 每日 ${S.ridesPerDay} 次`,c:"#00e0c6"}
+  ];
+  $("#kpiRow").innerHTML=items.map(i=>`
+    <div class="kpi" style="--accent:${i.c}">
+      <div class="k-lbl">${i.l}</div>
+      <div class="k-val">${i.v}</div>
+      <div class="k-sub">${i.s}</div>
+    </div>`).join("");
+}
+
+/* ============ 结论 ============ */
+function renderVerdict(res){
+  const reg=res.reg, bt=res.bestTier, hy=res.hybrid;
+  const days=new Set(res.rides.map(r=>r.date)).size;
+  const r2 = v => Math.round(v*100)/100;
+  const EPS = 0.005;
+  const bestTotal = Math.min(reg.total, bt.total, hy.total);
+  const cands = [
+    {name:"常规票", total:r2(reg.total)},
+    {name:bt.tier.name, total:r2(bt.total)},
+    {name:"混合方案", total:r2(hy.total)}
+  ].sort((a,b)=>a.total-b.total);
+  // 混合方案若全程未用到计次票，则等同于常规票
+  const bestName = (hy.tickets.length===0 && r2(hy.total)>=r2(reg.total)-EPS) ? "常规票" : cands[0].name;
+  $("#vd-title").innerHTML=`最优：<em>${bestName}</em>`;
+  if(bestName==="常规票"){
+    $("#vd-desc").innerHTML=`区间内共 ${days} 个出勤日、${res.rides.length} 次乘车，其中 <b>${reg.discountRides}</b> 次享受 9 折。
+      最低计次票方案为 ${bt.tier.name}（${yuan0(bt.total)}），反而更贵——当前票价偏低时，自然月 9 折已足够划算。`;
+  }else   if(bestName==="混合方案"){
+    const diff=r2(reg.total)-r2(hy.total);
+    $("#vd-desc").innerHTML=`逐块择优：<b>${hy.tierMonths}</b> 个月用计次票、<b>${hy.months.length-hy.tierMonths}</b> 个月用常规票，
+      合计 <b>${yuan0(hy.total)}</b>${diff>EPS?`，比单一常规票省 <b>${yuan0(diff)}</b>`:"，与常规票基本持平"}。计次票按需激活，余次浪费最少。`;
+  }else{
+    $("#vd-desc").innerHTML=`区间内共需购买 <b>${bt.tickets.length}</b> 张 ${bt.tier.name}，平均每次乘车 <b>${yuan(bt.avgPerRide)}</b>，
+      较常规票的 ${yuan(reg.total/(res.rides.length||1))}/次 降低 <b>${(100-bt.avgPerRide/(reg.total/(res.rides.length||1))*100).toFixed(0)}%</b>。
+      首张票于 <b>${bt.tickets[0].start}</b> 激活。`;
+  }
+  $("#vd-reg").textContent=yuan0(reg.total);
+  $("#vd-reg-sub").textContent=`月均 ${yuan0(reg.total/(reg.months.length||1))} · ${reg.discountRides} 次 9 折`;
+  $("#vd-best").textContent=yuan0(bestTotal);
+  $("#vd-best-sub").textContent=bestName;
+  const saved=r2(reg.total)-r2(bestTotal);
+  $("#vd-save").textContent=(saved>0.005?"−":"")+yuan0(Math.max(0,saved));
+  $("#vd-save").className="num mono "+(saved>0.005?"save":"neg");
+  $("#vd-save-sub").textContent=saved>0.005?`节省 ${(saved/r2(reg.total)*100).toFixed(1)}%`:"常规票已是最优";
+}
+
+/* ============ 逐月表 ============ */
+function renderMonthly(res){
+  const reg=res.reg;
+  const months=reg.months.map(m=>m.month);
+  const head=`<thead><tr><th>月份</th><th>出勤天数</th><th>乘车次数</th><th>原价总额</th><th>9折次数</th>
+    <th>常规票</th>${res.tierRes.map(t=>`<th>${t.tier.name}</th>`).join("")}<th>当月最优</th><th>差额</th><th>混合方案</th><th>混合支出</th></tr></thead>`;
+  const body=months.map(m=>{
+    const r=reg.months.find(v=>v.month===m);
+    const days=(res.daysByMonth.get(m)||0);
+    const tcs=res.tierRes.map(t=>{const x=t.months.find(v=>v.month===m);return x?x.cost:0;});
+    const hy=res.hybrid.months.find(v=>v.month===m)||{cost:0,pick:"—"};
+    const minTier=Math.min(...tcs);
+    const tierName=res.tierRes[tcs.indexOf(minTier)].tier.name;
+    const isReg=r.cost<=minTier;
+    const best=isReg?r.cost:minTier;
+    const bestName=isReg?"常规票":tierName;
+    const diff=r.cost-best;
+    return `<tr><td>${m}</td><td>${days}</td><td>${r.rides}</td><td>${yuan0(r.gross)}</td><td>${r.discountRides}</td>
+      <td class="${isReg?"best":""}">${yuan0(r.cost)}</td>
+      ${tcs.map((v,i)=>`<td class="${!isReg&&v===minTier?"best":""}">${v?yuan0(v):"—"}</td>`).join("")}
+      <td><span class="pill ${diff>0?"ok":"warn"}">${bestName}</span></td>
+      <td class="${diff>0?"best":""}">${diff>0?"−"+yuan0(diff):"—"}</td>
+      <td><span class="pill ${hy.cost<=best?"ok":""}">${hy.pick}</span></td>
+      <td class="${hy.cost<best?"best":""}">${yuan0(hy.cost)}</td></tr>`;
+  }).join("");
+  const hyTierMonths=res.hybrid.tierMonths;
+  const tot=`<tr class="total"><td>合计</td><td>${new Set(res.rides.map(r=>r.date)).size}</td><td>${res.rides.length}</td>
+    <td>${yuan0(reg.months.reduce((s,m)=>s+m.gross,0))}</td><td>${reg.discountRides}</td>
+    <td>${yuan0(reg.total)}</td>${res.tierRes.map(t=>`<td>${yuan0(t.total)}</td>`).join("")}
+    <td>${res.bestTier.tier.name}</td><td>${res.save>0?"−"+yuan0(res.save):"—"}</td>
+    <td>混合 ${hyTierMonths} 月</td><td>${yuan0(res.hybrid.total)}</td></tr>`;
+  $("#monthTable").innerHTML=head+"<tbody>"+body+tot+"</tbody>";
+}
+
+/* ============ 计次票计划表 ============ */
+function renderPasses(res){
+  const hy=res.hybrid;
+  const bt=res.bestTier;
+  $("#passSub").textContent=`最优方案中的计次票：共 ${hy.tickets.length} 张 · 合计 ${yuan0(hy.tickets.reduce((s,t)=>s+t.price,0))}`;
+  const head=`<thead><tr><th>票序</th><th>档位</th><th>激活日</th><th>有效至</th><th>已用次数</th><th>剩余次数</th>
+    <th>窗口内利用率</th><th>单次均价</th><th>激活时限</th></tr></thead>`;
+  if(!hy.tickets.length){
+    $("#passTable").innerHTML=head+`<tbody><tr><td colspan="9" style="text-align:center;padding:26px;color:var(--txt-faint)">
+      当前参数下最优方案<b style="color:var(--txt)">全部使用常规票</b>（自然月 9 折），无需购买计次票。<br>
+      若全程只用某一档计次票，最省的是 <b style="color:var(--teal)">${bt.tier.name}</b>（${yuan0(bt.total)}，${bt.tickets.length} 张），仍高于常规票 ${yuan0(res.reg.total)}。</td></tr></tbody>`;
+    return;
+  }
+  const body=hy.tickets.map((x,i)=>{
+    const buyBy = ymd(addDays(parseD(x.start), ACTIVATE_DEADLINE-1));
+    return `<tr><td>#${String(i+1).padStart(2,"0")}</td><td>${x.tierName} · ${x.n}次 / ${yuan0(x.price)}</td><td>${x.start}</td><td>${x.end}</td>
+      <td>${x.used}</td><td class="${x.remaining>0?"worst":""}">${x.remaining}</td>
+      <td>${(x.used/x.n*100).toFixed(0)}%</td><td>${yuan(x.price/x.used)}</td>
+      <td><span class="pill ok">购票当日激活</span><div style="font-size:11px;color:var(--txt-faint);margin-top:3px">最晚 ${buyBy} 前激活</div></td></tr>`;
+  }).join("");
+  const used=hy.tickets.reduce((s,t)=>s+t.used,0), left=hy.tickets.reduce((s,t)=>s+t.remaining,0);
+  const cost=hy.tickets.reduce((s,t)=>s+t.price,0);
+  const tot=`<tr class="total"><td>合计</td><td>${hy.tickets.length} 张</td><td>—</td><td>—</td><td>${used}</td>
+    <td>${left}</td><td>${(used/Math.max(1,used+left)*100).toFixed(0)}%</td><td>${yuan(cost/used)}</td><td>—</td></tr>`;
+  $("#passTable").innerHTML=head+"<tbody>"+body+tot+"</tbody>";
+}
+
+/* ============ 出勤覆盖表 ============ */
+function renderOverrides(res){
+  const start=parseD(S.start), end=parseD(S.end);
+  const months=[]; let c=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth(),1));
+  while(c<=end){ months.push(ymd(c).slice(0,7)); c=new Date(Date.UTC(c.getUTCFullYear(),c.getUTCMonth()+1,1)); }
+  const rows=months.map(m=>{
+    const sys=(res.daysByMonth.get(m)||0);
+    const ovr=S.overrides[m];
+    return `<tr><td class="sys">${m}</td><td class="sys">${sys}</td><td class="ovr"><input type="number" min="0" max="31" data-m="${m}" value="${ovr===undefined?"":ovr}" placeholder="自动"></td></tr>`;
+  }).join("");
+  $("#ovrTable").innerHTML=`<thead><tr><th>月份</th><th>系统工作日</th><th>覆盖出勤天数</th></tr></thead><tbody>${rows}</tbody>`;
+  $$("#ovrTable input").forEach(inp=>inp.addEventListener("change",e=>{
+    const m=e.target.dataset.m, v=e.target.value;
+    if(v==="") delete S.overrides[m]; else S.overrides[m]=Number(v);
+    update();
+  }));
+}
+
+/* ============ 主刷新 ============ */
+function update(){
+  const res=solve();
+  const days=new Set(res.rides.map(r=>r.date)).size;
+  $("#hm-fare").textContent=S.fare+" 元";
+  $("#hm-days").textContent=days;
+  $("#hm-rides").textContent=res.rides.length;
+  $("#hm-range").textContent=S.start+" → "+S.end;  $("#fareNote").textContent=FARE_HINT[S.fare]||"自定义票价";
+  $("#daysHint").textContent=`共 ${days} 个出勤日 · ${res.rides.length} 次乘车`;
+  renderVerdict(res); renderKPI(res); renderMonthly(res); renderPasses(res);
+  chartMonthly(res); chartCumulative(res); chartSensitivity(res.rides,res.tierRes); chartPassTimeline(res);
+  renderOverrides(res);
+}
+
+/* ============ 交互 ============ */
+function buildFareButtons(){
+  $("#fareRow").innerHTML=FARES.map(f=>`<span class="fare-btn ${f===S.fare?"on":""}" data-f="${f}">${f}元</span>`).join("");
+  $$("#fareRow .fare-btn").forEach(b=>b.addEventListener("click",()=>{
+    S.fare=Number(b.dataset.f); $("#fareInput").value=S.fare;
+    $$("#fareRow .fare-btn").forEach(x=>x.classList.toggle("on",Number(x.dataset.f)===S.fare));
+    update();
+  }));
+}
+function initInputs(){
+  $("#fareInput").addEventListener("input",e=>{
+    const v=parseFloat(e.target.value);
+    if(!isNaN(v)&&v>0){ S.fare=v; $$("#fareRow .fare-btn").forEach(x=>x.classList.remove("on")); update(); }
+  });
+  $("#ridesPerDay").addEventListener("input",e=>{ const v=parseInt(e.target.value); if(!isNaN(v)&&v>0){S.ridesPerDay=v;update();} });
+  $("#exHoliday").addEventListener("change",e=>{ S.exHoliday=e.target.checked; update(); });
+  $("#useMakeup").addEventListener("change",e=>{ S.useMakeup=e.target.checked; update(); });
+  $$("#cumModeRow .radio-pill").forEach(p=>p.addEventListener("click",()=>{
+    S.cumMode=p.dataset.mode;
+    $$("#cumModeRow .radio-pill").forEach(x=>x.classList.toggle("on",x===p));
+    update();
+  }));
+  $("#holText").value=S.holidays.join("\n");
+  $("#makeupText").value=S.makeup.join("\n");
+  $("#holText").addEventListener("change",e=>{
+    S.holidays=e.target.value.split(/\s+/).filter(Boolean); update();
+  });
+  $("#makeupText").addEventListener("change",e=>{
+    S.makeup=e.target.value.split(/\s+/).filter(Boolean); update();
+  });
+}
+
+/* tooltip 事件委托 */
+document.addEventListener("mouseover",e=>{
+  const t=e.target.closest("[data-tip]"); if(!t) return;
+  const tip=$("#tip"); tip.innerHTML=t.getAttribute("data-tip"); tip.style.opacity="1";
+});
+document.addEventListener("mousemove",e=>{
+  const tip=$("#tip"); if(tip.style.opacity!=="1") return;
+  let x=e.clientX+16, y=e.clientY+16;
+  const r=tip.getBoundingClientRect();
+  if(x+r.width>innerWidth-12) x=e.clientX-r.width-16;
+  if(y+r.height>innerHeight-12) y=e.clientY-r.height-16;
+  tip.style.left=x+"px"; tip.style.top=y+"px";
+});
+document.addEventListener("mouseout",e=>{ if(e.target.closest("[data-tip]")) $("#tip").style.opacity="0"; });
+
+/* 滚动进场 + 进度条 */
+document.documentElement.classList.add("js");
+const io=new IntersectionObserver(es=>es.forEach(en=>{ if(en.isIntersecting){en.target.classList.add("in"); io.unobserve(en.target);} }),{threshold:.08});
+function observe(){ $$(".reveal").forEach(el=>io.observe(el)); }
+addEventListener("scroll",()=>{
+  const h=document.documentElement.scrollHeight-innerHeight;
+  $("#prog").style.width=(h>0?scrollY/h*100:0)+"%";
+},{passive:true});
+
+/* 启动 */
+buildFareButtons();
+initInputs();
+initDatePicker();
+update();
+observe();
+
+function buildRides(){
+  const holSet = new Set(S.holidays), mkSet = new Set(S.makeup);
+  const start = parseD(S.start), end = parseD(S.end);
+  // 1) 先算出区间内每个月的出勤日清单
+  const monthDays = new Map();
+  let cur = new Date(start.getTime());
+  while(cur <= end){
+    const key = ymd(cur), d = new Date(cur.getTime());
+    let work;
+    if(mkSet.has(key)) work = S.useMakeup;
+    else if(holSet.has(key)) work = !S.exHoliday;
+    else work = !isWeekend(d);
+    if(work){
+      const m = ym(key);
+      if(!monthDays.has(m)) monthDays.set(m,[]);
+      monthDays.get(m).push(key);
+    }
+    cur = addDays(cur,1);
+  }
+  // 2) 应用逐月出勤天数覆盖，再按每日乘车次数展开乘车序列
+  const rides = [];
+  const daysByMonth = new Map();
+  for(const [m, days] of monthDays){
+    const ovr = S.overrides[m];
+    const use = (ovr!==undefined && ovr!==null && ovr!=="") ? days.slice(0, Math.max(0,Number(ovr))) : days;
+    daysByMonth.set(m, use.length);
+    for(const dk of use){
+      const ts = parseD(dk).getTime();
+      for(let i=0;i<S.ridesPerDay;i++) rides.push({date:dk, ts, day:Math.round(ts/86400000), month:m});
+    }
+  }
+  return {rides, daysByMonth};
+}
+
+/* ============ 常规票：自然月累计 90 元后 9 折 ============ */
+function simRegular(rides, fare, mode){
+  let cum = 0, monthKey = null, total = 0;
+  const perMonth = new Map();   // month -> {rides, gross, discountRides, cost, cumEnd}
+  const rows = [];
+  for(const r of rides){
+    if(r.month !== monthKey){ monthKey = r.month; cum = 0; }
+    // mode 'next'：累计满 90 元后的「后续乘次」9 折（当次仍按原价）
+    // mode 'this'：使当次累计达到 90 元的乘次即享 9 折
+    const discounted = mode === 'this' ? (cum + fare) >= THRESHOLD : cum >= THRESHOLD;
+    const price = discounted ? fare*DISCOUNT : fare;
+    cum += fare;                     // 门槛按原价票价累计
+    total += price;
+    const m = perMonth.get(r.month) || {month:r.month,rides:0,gross:0,discountRides:0,cost:0,cumEnd:0};
+    m.rides++; m.gross += fare; m.cost += price; if(discounted) m.discountRides++;
+    m.cumEnd = cum; perMonth.set(r.month,m);
+    rows.push({date:r.date, month:r.month, price, discounted});
+  }
+  const months = [...perMonth.values()].sort((a,b)=>a.month<b.month?-1:1);
+  return {total, months, rows, discountRides: rows.filter(x=>x.discounted).length};
+}
+
+/* ============ 计次票：区间切分 DP，最少票数 ============ */
+/* 一张票可覆盖连续的一段乘车序列 [i..j]，条件：
+   1) 乘车次数 ≤ 该档次数上限；
+   2) 首末乘车日跨度 ≤ 30 天（自激活日起，激活当日及之后 30 个自然日有效）；
+   为最少化票数，对乘车序列做区间划分 DP。 */
+function simTier(rides, tier){
+  const n = rides.length;
+  const days = rides.map(r=>r.day);
+  const INF = 1e9;
+  const dp = new Array(n+1).fill(INF);
+  const prev = new Array(n+1).fill(-1);
+  dp[0]=0;
+  for(let j=1;j<=n;j++){
+    for(let i=j-1;i>=0;i--){
+      if(j-i > tier.n) break;                                  // 次数超限
+      if(days[j-1] - days[i] > VALID_DAYS) break;             // 跨度超限
+      if(dp[i]+1 < dp[j]){ dp[j]=dp[i]+1; prev[j]=i; }
+    }
+  }
+  // 回溯得到各张票覆盖的乘车段
+  const chunks=[];
+  let j=n;
+  while(j>0){ const i=prev[j]; if(i<0) break; chunks.push([i,j]); j=i; }
+  chunks.reverse();
+  const tickets = chunks.map(([i,k])=>{
+    const start = rides[i].date;
+    return {start, end:ymd(addDays(parseD(start),VALID_DAYS)), n:tier.n,
+            used:k-i, price:tier.price, remaining:tier.n-(k-i)};
+  });
+  const total = tickets.length * tier.price;
+  const perMonth = new Map();
+  tickets.forEach(t=>{
+    const m = ym(t.start);
+    const e = perMonth.get(m) || {month:m,tickets:0,cost:0,used:0};
+    e.tickets++; e.cost += t.price; e.used += t.used; perMonth.set(m,e);
+  });
+  const months = [...perMonth.values()].sort((a,b)=>a.month<b.month?-1:1);
+  const usedTotal = tickets.reduce((s,t)=>s+t.used,0);
+  const leftover = tickets.reduce((s,t)=>s+(t.n-t.used),0);
+  const avgPerRide = usedTotal ? total/usedTotal : 0;
+  return {tier, tickets, total, months, usedTotal, leftover, avgPerRide,
+          coverage: usedTotal/(n||1), minTickets: dp[n]};
+}
+
+</script>
+</body>
+</html>
